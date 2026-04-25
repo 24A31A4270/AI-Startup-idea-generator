@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LaunchLab — AI Startup Idea Generator</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ── Animated background ────────────────────────────────────────────────── -->
+<div class="bg-mesh" aria-hidden="true"></div>
+
+<!-- ── Overlay for saved panel ────────────────────────────────────────────── -->
+<div class="overlay" id="overlay" onclick="closeSavedPanel()"></div>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     NAVBAR
+════════════════════════════════════════════════════════════════════════ -->
+<nav class="navbar">
+  <a class="logo" onclick="showPage('home')">
+    <div class="logo-icon">🚀</div>
+    Launch<span>Lab</span>
+  </a>
+
+  <ul class="nav-links">
+    <li><a id="nav-home"       class="active" onclick="showPage('home')">
+        <span class="nav-icon">💡</span> Generator</a></li>
+    <li><a id="nav-analysis"              onclick="showPage('analysis')">
+        <span class="nav-icon">🔍</span> Analysis</a></li>
+    <li><a id="nav-location"              onclick="showPage('location')">
+        <span class="nav-icon">🗺️</span> Location Risk</a></li>
+    <li><a id="nav-prediction"            onclick="showPage('prediction')">
+        <span class="nav-icon">🎯</span> Success Score</a></li>
+  </ul>
+
+  <div class="nav-actions">
+    <button class="btn-icon" id="themeBtn"    onclick="toggleTheme()"     title="Toggle theme">☀️</button>
+    <button class="btn-icon"                  onclick="openSavedPanel()"  title="Saved ideas">📋</button>
+  </div>
+</nav>
+
+<div id="app">
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     PAGE 1 – HOME / IDEA GENERATOR
+════════════════════════════════════════════════════════════════════════ -->
+<section class="page active" id="page-home">
+
+  <div class="page-header" style="margin-bottom:40px;">
+    <div class="hero-badge"><span class="live-dot"></span> AI-Powered · Real-time generation</div>
+    <h1>Generate Your Next<br><em>Big Startup Idea</em></h1>
+    <p class="page-sub">Enter your interests, budget and skills — our AI crafts a full startup concept with revenue model, MVP roadmap and tech stack.</p>
+  </div>
+
+  <!-- Input Card -->
+  <div class="card" style="margin-bottom:0;">
+    <h2 style="margin-bottom:20px;">Your Profile</h2>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>💡 Interests &amp; Passions</label>
+        <input type="text" id="gen-interests" placeholder="e.g. fitness, AI, sustainability, education…" />
+      </div>
+      <div class="form-group">
+        <label>💰 Available Budget</label>
+        <select id="gen-budget">
+          <option value="bootstrap">Bootstrap ($0 – $5k)</option>
+          <option value="seed">Seed ($5k – $50k)</option>
+          <option value="small">Small ($50k – $200k)</option>
+          <option value="medium">Medium ($200k – $1M)</option>
+          <option value="large">Large ($1M+)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>🛠 Skills &amp; Expertise</label>
+        <input type="text" id="gen-skills" placeholder="e.g. Python, design, marketing, sales…" />
+      </div>
+      <div class="form-group">
+        <label>🎯 Target Market</label>
+        <select id="gen-market">
+          <option value="B2C">B2C — Direct to Consumers</option>
+          <option value="B2B">B2B — Business Clients</option>
+          <option value="B2B2C">B2B2C — Mixed</option>
+          <option value="Marketplace">Marketplace / Platform</option>
+          <option value="D2C">D2C — Direct to Consumer brand</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-full" id="gen-btn" onclick="generateIdea()">
+      ✨ Generate Startup Idea
+    </button>
+  </div>
+
+  <!-- Loader -->
+  <div class="loader" id="gen-loader">
+    <div class="spinner"></div>
+    <p class="loader-label">Scanning market opportunities…</p>
+  </div>
+
+  <!-- Results -->
+  <div class="results" id="gen-results">
+    <div class="divider"></div>
+    <div class="section-row">
+      <h2>Your Startup Concept</h2>
+      <button class="btn btn-secondary" onclick="saveCurrentIdea()">💾 Save Idea</button>
+    </div>
+
+    <div class="card card-accent" style="margin-bottom:18px;">
+      <div class="idea-name"    id="res-name">—</div>
+      <div class="idea-tagline" id="res-tagline"></div>
+      <div class="idea-desc"    id="res-desc"></div>
+
+      <div class="two-col" style="gap:24px;">
+        <div>
+          <div class="data-label">🎯 Target Audience</div>
+          <div class="data-val" id="res-audience">—</div>
+        </div>
+        <div>
+          <div class="data-label">💸 Revenue Model</div>
+          <div class="data-val" id="res-revenue">—</div>
+        </div>
+        <div>
+          <div class="data-label">📈 Market Size</div>
+          <div class="data-val" id="res-market-size">—</div>
+        </div>
+        <div>
+          <div class="data-label">⏱ Time to Market</div>
+          <div class="data-val" id="res-time">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card card-purple">
+        <h3 style="margin-bottom:14px;">📋 MVP Steps</h3>
+        <div class="steps" id="res-mvp"></div>
+      </div>
+      <div class="card card-orange">
+        <h3 style="margin-bottom:14px;">⚙️ Tech Stack</h3>
+        <div class="tags" id="res-tech" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     PAGE 2 – IDEA ANALYSIS
+════════════════════════════════════════════════════════════════════════ -->
+<section class="page" id="page-analysis">
+
+  <div class="page-header" style="margin-bottom:40px;">
+    <div class="page-tag">NLP Analysis</div>
+    <h1>Idea <em>Deep Dive</em></h1>
+    <p class="page-sub">Paste your startup concept for an AI-powered SWOT analysis with competitor insights and actionable improvement steps.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-bottom:20px;">Describe Your Idea</h2>
+    <div class="form-group" style="margin-bottom:16px;">
+      <label>Your startup idea in detail</label>
+      <textarea id="ana-idea" placeholder="e.g. An app that connects local farmers directly with urban consumers for fresh produce delivery, cutting out middlemen and reducing food waste…"></textarea>
+    </div>
+    <div class="form-grid" style="margin-bottom:20px;">
+      <div class="form-group">
+        <label>Industry / Sector</label>
+        <select id="ana-industry">
+          <option>AgriTech</option><option>FinTech</option><option>HealthTech</option>
+          <option>EdTech</option><option>E-Commerce</option><option selected>SaaS / B2B</option>
+          <option>Consumer App</option><option>CleanTech</option><option>Logistics</option>
+          <option>FoodTech</option><option>PropTech</option><option>Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Current Stage</label>
+        <select id="ana-stage">
+          <option>Idea / Concept</option>
+          <option>Prototype / MVP</option>
+          <option>Early Revenue</option>
+          <option>Growth Stage</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-full" id="ana-btn" onclick="analyzeIdea()">
+      🔍 Analyze My Idea
+    </button>
+  </div>
+
+  <div class="loader" id="ana-loader">
+    <div class="spinner"></div>
+    <p class="loader-label">Analyzing strengths, market and competitors…</p>
+  </div>
+
+  <div class="results" id="ana-results">
+    <div class="divider"></div>
+    <div class="section-row">
+      <h2>Analysis Report</h2>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:12px;color:var(--text2);">Overall Score</span>
+        <span id="ana-score-num" style="font-family:var(--font-display);font-size:22px;font-weight:800;color:var(--accent);">—</span>
+        <span style="font-size:12px;color:var(--text2);">/100</span>
+      </div>
+    </div>
+    <p id="ana-verdict" style="color:var(--text2);font-size:14px;margin-bottom:20px;"></p>
+
+    <div class="insight-grid" style="margin-bottom:16px;">
+      <div class="insight-card" style="border-left:3px solid var(--green)">
+        <h4>✅ Strengths</h4>
+        <ul id="ana-strengths"></ul>
+      </div>
+      <div class="insight-card" style="border-left:3px solid var(--red)">
+        <h4>⚠️ Weaknesses</h4>
+        <ul id="ana-weaknesses"></ul>
+      </div>
+      <div class="insight-card" style="border-left:3px solid var(--purple)">
+        <h4>📈 Market Demand</h4>
+        <ul id="ana-market"></ul>
+      </div>
+      <div class="insight-card" style="border-left:3px solid var(--orange)">
+        <h4>🏆 Competitor Insights</h4>
+        <ul id="ana-competitors"></ul>
+      </div>
+    </div>
+
+    <div class="card card-accent">
+      <h3 style="margin-bottom:14px;">💡 Suggestions for Improvement</h3>
+      <div class="steps" id="ana-suggestions"></div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     PAGE 3 – LOCATION RISK ANALYSIS
+════════════════════════════════════════════════════════════════════════ -->
+<section class="page" id="page-location">
+
+  <div class="page-header" style="margin-bottom:40px;">
+    <div class="page-tag">Location Intelligence</div>
+    <h1>Location <em>Risk Analysis</em></h1>
+    <p class="page-sub">Assess how suitable your startup idea is for a specific city or region with real-time market scoring and visualisations.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-bottom:20px;">Enter Details</h2>
+    <div class="form-grid" style="margin-bottom:20px;">
+      <div class="form-group">
+        <label>🚀 Startup Idea (brief)</label>
+        <input type="text" id="loc-idea" placeholder="e.g. On-demand laundry service app" />
+      </div>
+      <div class="form-group">
+        <label>📍 Target City / Region</label>
+        <input type="text" id="loc-city" placeholder="e.g. Bangalore, Mumbai, London, New York…" />
+      </div>
+      <div class="form-group">
+        <label>Industry</label>
+        <select id="loc-industry">
+          <option>Consumer Services</option><option>Food &amp; Beverage</option>
+          <option>FinTech</option><option>HealthTech</option><option>EdTech</option>
+          <option>Logistics</option><option>Retail / E-Commerce</option><option>SaaS</option>
+          <option>CleanTech</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Business Model</label>
+        <select id="loc-model">
+          <option>B2C App</option><option>B2B SaaS</option><option>Marketplace</option>
+          <option>D2C Product</option><option>Subscription</option><option>Franchise</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-full" id="loc-btn" onclick="analyzeLocation()">
+      🗺️ Analyse Location Fit
+    </button>
+  </div>
+
+  <div class="loader" id="loc-loader">
+    <div class="spinner"></div>
+    <p class="loader-label">Evaluating location factors &amp; market fit…</p>
+  </div>
+
+  <div class="results" id="loc-results">
+    <div class="divider"></div>
+    <div class="two-col3">
+
+      <!-- Left column -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div>
+          <h2 style="margin-bottom:12px;">Risk Assessment</h2>
+          <div id="loc-risk-badge" class="risk-badge risk-Medium">⚡ Medium Risk</div>
+          <p id="loc-risk-reason" style="color:var(--text2);font-size:13px;margin-top:8px;"></p>
+        </div>
+
+        <!-- City Stats -->
+        <div class="card card-accent">
+          <h3 style="margin-bottom:14px;">🏙 City Overview</h3>
+          <div class="city-stats">
+            <div class="city-stat"><div class="cs-label">Population</div><div class="cs-val" id="cs-pop">—</div></div>
+            <div class="city-stat"><div class="cs-label">GDP / Capita</div><div class="cs-val" id="cs-gdp">—</div></div>
+            <div class="city-stat"><div class="cs-label">Internet Pen.</div><div class="cs-val" id="cs-inet">—</div></div>
+            <div class="city-stat"><div class="cs-label">Startup Index</div><div class="cs-val" id="cs-sidx">—</div></div>
+          </div>
+        </div>
+
+        <!-- Metric bars -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+            <h3>Suitability Scores</h3>
+            <span style="font-family:var(--font-display);font-size:22px;font-weight:800;color:var(--accent);" id="loc-overall-score">—</span>
+          </div>
+          <div id="loc-metrics"></div>
+        </div>
+      </div>
+
+      <!-- Right column – Charts -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="chart-wrap">
+          <div class="chart-title">MARKET SUITABILITY RADAR</div>
+          <canvas id="locRadar"></canvas>
+        </div>
+        <div class="chart-wrap">
+          <div class="chart-title">COMPETITIVE LANDSCAPE</div>
+          <canvas id="locBar"></canvas>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</section>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     PAGE 4 – SUCCESS PREDICTION (ML)
+════════════════════════════════════════════════════════════════════════ -->
+<section class="page" id="page-prediction">
+
+  <div class="page-header" style="margin-bottom:40px;">
+    <div class="page-tag">ML Prediction · Random Forest</div>
+    <h1>Success <em>Probability</em></h1>
+    <p class="page-sub">Our Random Forest model (85.8% accuracy on 2 000 startups) evaluates 8 key dimensions and predicts your launch success.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-bottom:20px;">Startup Scorecard</h2>
+    <div class="form-group" style="margin-bottom:18px;">
+      <label>🚀 Startup Idea (optional – enables AI commentary)</label>
+      <input type="text" id="pred-idea" placeholder="Briefly describe your startup…" />
+    </div>
+    <div class="form-grid cols-4" style="margin-bottom:20px;">
+      <div class="form-group">
+        <label>Problem Clarity <small>(1–10)</small></label>
+        <input type="number" id="pred-problem"  min="1" max="10" placeholder="8" />
+      </div>
+      <div class="form-group">
+        <label>Product Uniqueness <small>(1–10)</small></label>
+        <input type="number" id="pred-unique"   min="1" max="10" placeholder="7" />
+      </div>
+      <div class="form-group">
+        <label>Market Size <small>(1–10)</small></label>
+        <input type="number" id="pred-market"   min="1" max="10" placeholder="8" />
+      </div>
+      <div class="form-group">
+        <label>Team Experience <small>(1–10)</small></label>
+        <input type="number" id="pred-team"     min="1" max="10" placeholder="6" />
+      </div>
+      <div class="form-group">
+        <label>Funding Access <small>(1–10)</small></label>
+        <input type="number" id="pred-funding"  min="1" max="10" placeholder="5" />
+      </div>
+      <div class="form-group">
+        <label>Competition Level <small>(1–10)</small></label>
+        <input type="number" id="pred-comp"     min="1" max="10" placeholder="4" />
+      </div>
+      <div class="form-group">
+        <label>Execution Speed <small>(1–10)</small></label>
+        <input type="number" id="pred-exec"     min="1" max="10" placeholder="7" />
+      </div>
+      <div class="form-group">
+        <label>Customer Traction <small>(1–10)</small></label>
+        <input type="number" id="pred-traction" min="1" max="10" placeholder="5" />
+      </div>
+    </div>
+    <button class="btn btn-primary btn-full" id="pred-btn" onclick="predictSuccess()">
+      🎯 Predict My Success
+    </button>
+  </div>
+
+  <div class="loader" id="pred-loader">
+    <div class="spinner"></div>
+    <p class="loader-label">Running Random Forest model…</p>
+  </div>
+
+  <div class="results" id="pred-results">
+    <div class="divider"></div>
+    <div class="two-col">
+
+      <!-- Left column -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+
+        <!-- Big Score -->
+        <div class="card" style="text-align:center;padding:28px;">
+          <!-- SVG score ring -->
+          <svg width="0" height="0" style="position:absolute;">
+            <defs>
+              <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%"   stop-color="#7c5cfc"/>
+                <stop offset="100%" stop-color="#00e5b4"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">Success Probability</div>
+          <div id="pred-score" style="font-family:var(--font-display);font-size:80px;font-weight:800;line-height:1;background:linear-gradient(135deg,var(--purple),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">—%</div>
+          <div id="pred-verdict" style="color:var(--text2);font-size:14px;margin-top:10px;">—</div>
+        </div>
+
+        <!-- Dimension bars -->
+        <div class="card card-accent">
+          <h3 style="margin-bottom:16px;">Dimension Scores</h3>
+          <div id="pred-metrics"></div>
+        </div>
+
+        <!-- Risk Factors -->
+        <div class="card">
+          <h3 style="margin-bottom:10px;">⚠️ Risk Factors</h3>
+          <div id="pred-risks"></div>
+        </div>
+
+      </div>
+
+      <!-- Right column – Charts + Commentary -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="chart-wrap">
+          <div class="chart-title">SUCCESS FACTOR RADAR vs BENCHMARK</div>
+          <canvas id="predRadar"></canvas>
+        </div>
+        <div class="chart-wrap">
+          <div class="chart-title">5-YEAR GROWTH PROJECTION (Revenue $)</div>
+          <canvas id="predLine"></canvas>
+        </div>
+        <div class="card card-purple">
+          <h3 style="margin-bottom:10px;">🤖 AI Commentary</h3>
+          <p id="pred-commentary" style="font-size:13px;line-height:1.65;color:var(--text2);">—</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</section>
+
+</div><!-- /app -->
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     SAVED IDEAS PANEL
+════════════════════════════════════════════════════════════════════════ -->
+<div class="saved-panel" id="savedPanel">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+    <h2>💾 Saved Ideas</h2>
+    <button class="btn-icon" onclick="closeSavedPanel()">✕</button>
+  </div>
+  <div id="savedList">
+    <div class="empty-state"><div class="es-icon">💡</div>No saved ideas yet.<br>Generate &amp; save your first!</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     CHAT ASSISTANT
+════════════════════════════════════════════════════════════════════════ -->
+<button class="chat-fab" onclick="toggleChat()" title="AI Assistant">🤖</button>
+
+<div class="chat-window" id="chatWindow">
+  <div class="chat-head">
+    <div class="chat-head-info">
+      <div class="chat-avatar">🤖</div>
+      <div class="chat-name-block">
+        <div class="cn-name">LaunchBot</div>
+        <div class="cn-status">● Online</div>
+      </div>
+    </div>
+    <button class="btn-icon" onclick="toggleChat()">✕</button>
+  </div>
+  <div class="chat-msgs" id="chatMsgs">
+    <div class="msg bot">
+      <div class="msg-bubble">Hey! 👋 I'm LaunchBot — your startup co-pilot. Ask me anything about business models, fundraising, product strategy or how to use LaunchLab!</div>
+    </div>
+  </div>
+  <div class="chat-input-row">
+    <input type="text" class="chat-input" id="chatInput" placeholder="Ask about startups…" />
+    <button class="chat-send" onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Main JS (loaded last so DOM is ready) -->
+<script src="js/main.js"></script>
+</body>
+</html>
